@@ -1,0 +1,20 @@
+[project]
+name = "simplesolutiontask"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi[standard]",
+  "uvicorn==0.38.0",
+  "fastapi-utils==0.8.0",
+  "typing-inspect==0.9.0",
+  "pydantic-settings==2.12.0",
+  "httpie==3.2.4",
+  "SQLAlchemy==2.0.45",
+  "asyncpg==0.31.0",
+  "psycopg[binary]==3.3.2",
+  "loguru==0.7.3",
+  "pytest==9.0.2",
+  "pytest-asyncio==1.3.0",
+]
