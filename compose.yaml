@@ -16,6 +16,14 @@ services:
     networks:
       internal:
 
+  rabbitmq:
+    image: rabbitmq:latest
+    container_name: rabbitmq
+    env_file: .env
+    ports:
+      - "${RABBITMQ_PORT}:5672"
+      - "${RABBITMQ_UI_PORT}:15672"
+
   test_db:
     image: postgres:latest
     container_name: test_db

@@ -5,7 +5,7 @@ from pathlib import Path
 from loguru import logger
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BASE_DIR = Path(__file__).parent.parent.parent
+BASE_DIR = Path(__file__).parent.parent
 
 
 class Env(BaseSettings):
@@ -19,6 +19,9 @@ class Env(BaseSettings):
 
     postgres_test_db: str
     postgres_test_port: str
+
+    rabbitmq_port: str
+    rabbitmq_ui_port: str
 
     fastapi_host: str
     fastapi_port: str
