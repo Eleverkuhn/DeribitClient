@@ -1,5 +1,8 @@
-import aiohttp
-from aiohttp import ClientSession, ClientResponse
+from decimal import Decimal
+
+from aiohttp import ClientSession
+
+from models import CurrencyPriceCreate
 
 
 class DeribitClient:
@@ -13,6 +16,8 @@ class DeribitClient:
     def ticker_url(self) -> str:
         return "".join([self.url, self.ticker])
 
-    async def get_index_price(self) -> ClientResponse:
+    async def get_index_price(self) -> CurrencyPriceCreate:
         async with self.session.get(url=self.ticker_url) as response:
-            return response
+            content = await response.json()
+            index_price = content["result"]["index_price"]
+            return CurrencyPriceCreate(ticker=self.ticker, price=index_price)
