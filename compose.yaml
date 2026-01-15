@@ -23,6 +23,8 @@ services:
     ports:
       - "${RABBITMQ_PORT}:5672"
       - "${RABBITMQ_UI_PORT}:15672"
+    networks:
+      - internal
 
   test_db:
     image: postgres:latest
@@ -35,14 +37,33 @@ services:
     ports:
       - "${POSTGRES_TEST_PORT}:5432"
 
+  celery_worker:
+    build: .
+    command: celery -A src.deribit_client worker -l info
+    env_file: .env
+    depends_on:
+      - rabbitmq
+      - postgres
+    networks:
+      - internal
+
+  celery_beat:
+    build: .
+    command: celery -A src.deribit_client beat -l info
+    env_file: .env
+    depends_on:
+      - rabbitmq
+      - postgres
+    networks:
+      - internal
+
   fastapi:
     build: .
     container_name: fastapi
-    env_file:
-      - .env
+    env_file: .env
     command: "uvicorn main:app --host ${FASTAPI_HOST} --port ${FASTAPI_PORT} --reload"
-    volumes:
-      - .:/app
+    # volumes:
+    #   - .:/app
     ports:
       - "${FASTAPI_PORT}:8000"
     depends_on:
