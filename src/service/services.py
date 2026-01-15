@@ -1,14 +1,54 @@
-from models import CurrencyPriceCreate, CurrencyPriceRead
+from aiohttp import ClientSession
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from models import CurrencyPriceCreate
 from data.sql_models import CurrencyPrice
 
 
+class DeribitClientService:
+    def __init__(
+        self, aiohttp_session: ClientSession, postgres_session: AsyncSession
+    ) -> None:
+        self.aiohttp_session = aiohttp_session
+        self.postgres_session = postgres_session
+
+    async def exec(self, ticker: str) -> None:
+        currency_price_data = await DeribitAPIService(
+            self.aiohttp_session, ticker
+        ).get_index_price()
+        await CurrencyService(self.postgres_session).save_currency_price(
+            currency_price_data
+        )
+
+
+class DeribitAPIService:
+    url = "https://www.deribit.com/api/v2/public/get_index_price?index_name="
+
+    def __init__(self, aiohttp_session: ClientSession, ticker: str) -> None:
+        self.aiohttp_session = aiohttp_session
+        self.ticker = ticker
+
+    @property
+    def ticker_url(self) -> str:
+        return "".join([self.url, self.ticker])
+
+    async def get_index_price(self) -> CurrencyPriceCreate:
+        async with self.aiohttp_session.get(url=self.ticker_url) as response:
+            content = await response.json()
+            index_price = content["result"]["index_price"]
+            currency_price_data = CurrencyPriceCreate(
+                ticker=self.ticker, price=index_price
+            )
+            return currency_price_data
+
+
 class CurrencyService:
-    def __init__(self, postgre_session) -> None:
-        self.postgre_session = postgre_session
+    def __init__(self, postgres_session) -> None:
+        self.postgres_session = postgres_session
 
     async def save_currency_price(
         self, currency_price_data: CurrencyPriceCreate
     ) -> None:
         currency_price = CurrencyPrice(**currency_price_data.model_dump())
-        self.postgre_session.add(currency_price)
-        await self.postgre_session.commit()
+        self.postgres_session.add(currency_price)
+        await self.postgres_session.commit()
