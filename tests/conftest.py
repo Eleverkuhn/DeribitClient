@@ -4,9 +4,11 @@ from decimal import Decimal
 import pytest
 import pytest_asyncio
 from aiohttp import ClientSession
+from httpx import ASGITransport, AsyncClient
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from main import app
 from config import LoggerConfig, load_env
 from models import CurrencyPriceCreate
 from data.db_connections import PostgresConnection
@@ -53,3 +55,10 @@ async def aiohttp_session():
 @pytest.fixture
 def currency_price_data() -> CurrencyPriceCreate:
     return CurrencyPriceCreate(ticker="btc_usd", price=Decimal("100.00"))
+
+
+@pytest_asyncio.fixture
+async def client():
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
