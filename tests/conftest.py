@@ -5,20 +5,14 @@ import pytest
 import pytest_asyncio
 from aiohttp import ClientSession
 
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import LoggerConfig, load_env
 from models import CurrencyPriceCreate
-from data.sql_models import Base
+from data.db_connections import PostgresConnection
 
 
 env = load_env()
-
-TEST_DB_URL = (
-    f"postgresql+asyncpg://{env.postgres_user}:"
-    f"{env.postgres_password}"
-    f"@{env.postgres_host}:{env.postgres_test_port}/{env.postgres_test_db}"
-)
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -26,26 +20,32 @@ def setup_logging():
     LoggerConfig.setup("DEBUG")
 
 
-@pytest_asyncio.fixture
-async def create_db():
-    engine = create_async_engine(TEST_DB_URL, echo=False)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-    yield engine
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-    await engine.dispose()
+@pytest.fixture(scope="session")
+def url() -> str:
+    return (
+        f"postgresql+asyncpg://{env.postgres_user}:"
+        f"{env.postgres_password}"
+        f"@{env.postgres_host}:{env.postgres_test_port}/{env.postgres_test_db}"
+    )
 
 
 @pytest_asyncio.fixture
-async def postgre_session(create_db) -> AsyncGenerator[AsyncSession]:
-    async_session_maker = async_sessionmaker(create_db, expire_on_commit=False)
-    async with async_session_maker() as session:
-        yield session
+async def postgres(url: str):
+    postgres = PostgresConnection(url)
+    await postgres.create_tables()
+    yield postgres
+    await postgres.drop_tables()
+    await postgres.dispose()
 
 
 @pytest_asyncio.fixture
-async def session():
+async def postgres_session(postgres) -> AsyncGenerator[AsyncSession]:
+    async for postgres_session in postgres.get_session():
+        yield postgres_session
+
+
+@pytest_asyncio.fixture
+async def aiohttp_session():
     async with ClientSession() as session:
         yield session
 
