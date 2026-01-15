@@ -61,9 +61,7 @@ services:
     build: .
     container_name: fastapi
     env_file: .env
-    command: "uvicorn main:app --host ${FASTAPI_HOST} --port ${FASTAPI_PORT} --reload"
-    # volumes:
-    #   - .:/app
+    command: "uvicorn src.main:app --host ${FASTAPI_HOST} --port ${FASTAPI_PORT} --reload"
     ports:
       - "${FASTAPI_PORT}:8000"
     depends_on:
