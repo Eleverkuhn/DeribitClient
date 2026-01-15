@@ -22,9 +22,12 @@ class Env(BaseSettings):
 
     rabbitmq_port: str
     rabbitmq_ui_port: str
+    rabbitmq_host: str
 
     fastapi_host: str
     fastapi_port: str
+
+    pythonpath: str
 
     model_config = SettingsConfigDict(env_file=None)
 
