@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
 from models import TickerPriceCreate
-from service.services import DeribitAPIService, CurrencyService
+from service.services import DeribitService, CurrencyService
 from data.sql_models import TickerPrice
 
 tickers = ["btc_usd", "eth_usd"]
@@ -73,14 +73,14 @@ class TestPriceEndpoint:
             assert str(value) in content
 
 
-class TestDeribitAPIService:
+class TestDeribitService:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("ticker", tickers)
     async def test_get_index_price_returns(
         self, aiohttp_session: ClientSession, ticker: str
     ) -> None:
-        currency_price_data = await DeribitAPIService(
-            aiohttp_session, ticker
+        currency_price_data = await DeribitService(
+            aiohttp_session, None, ticker
         ).get_index_price()
         assert currency_price_data.ticker
         assert currency_price_data.price

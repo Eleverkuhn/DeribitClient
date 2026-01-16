@@ -1,4 +1,5 @@
 from datetime import datetime
+from decimal import Decimal
 
 from aiohttp import ClientSession
 from sqlalchemy import select
@@ -8,41 +9,38 @@ from models import TickerPriceCreate, TickerPriceRead
 from data.sql_models import TickerPrice
 
 
-class DeribitClientService:  # TODO: Merge this with 'DeribitAPIService'
+class DeribitService:
+    url = "https://www.deribit.com/api/v2/public/get_index_price?index_name="
+
     def __init__(
-        self, aiohttp_session: ClientSession, postgres_session: AsyncSession
+        self,
+        aiohttp_session: ClientSession,
+        postgres_session: AsyncSession,
+        ticker: str,
     ) -> None:
         self.aiohttp_session = aiohttp_session
         self.postgres_session = postgres_session
-
-    async def exec(self, ticker: str) -> None:
-        currency_price_data = await DeribitAPIService(
-            self.aiohttp_session, ticker
-        ).get_index_price()
-        await CurrencyService(self.postgres_session).save_currency_price(
-            currency_price_data
-        )
-
-
-class DeribitAPIService:
-    url = "https://www.deribit.com/api/v2/public/get_index_price?index_name="
-
-    def __init__(self, aiohttp_session: ClientSession, ticker: str) -> None:
-        self.aiohttp_session = aiohttp_session
         self.ticker = ticker
 
     @property
     def ticker_url(self) -> str:
         return "".join([self.url, self.ticker])
 
+    async def exec(self) -> None:
+        ticker_price = await self.get_index_price()
+        await CurrencyService(self.postgres_session).save_currency_price(ticker_price)
+
     async def get_index_price(self) -> TickerPriceCreate:
         async with self.aiohttp_session.get(url=self.ticker_url) as response:
-            content = await response.json()
-            index_price = content["result"]["index_price"]
-            currency_price_data = TickerPriceCreate(
-                ticker=self.ticker, price=index_price
-            )
-            return currency_price_data
+            response_content = await response.json()
+            return self._construct_ticker_price_data(response_content)
+
+    def _construct_ticker_price_data(self, response_content: dict) -> TickerPriceCreate:
+        ticker_price = self._get_ticker_price_from_response(response_content)
+        return TickerPriceCreate(ticker=self.ticker, price=ticker_price)
+
+    def _get_ticker_price_from_response(self, response_content: dict) -> Decimal:
+        return response_content["result"]["index_price"]
 
 
 class CurrencyService:

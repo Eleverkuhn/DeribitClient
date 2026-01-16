@@ -4,12 +4,12 @@ from aiohttp import ClientSession
 from celery import Celery
 
 from config import load_env
-from service.services import DeribitClientService
+from service.services import DeribitService
 from data.db_connections import PostgresConnection, url
 
 env = load_env()
 
-deribit_client = Celery(
+deribit_client = Celery(  # TODO: Rename to deribit_client_app
     "deribit_client",
     broker=f"amqp://guest:guest@{env.rabbitmq_host}:{env.rabbitmq_port}//",
 )
@@ -23,12 +23,14 @@ deribit_client.conf.beat_schedule = {
 
 
 @deribit_client.task(name="get_index_price")
-def get_index_price():
+def get_index_price():  # TODO: Rename
     tickers = ["btc_usd", "eth_usd"]
     asyncio.run(run_deribit_service(tickers))
 
 
-async def run_deribit_service(tickers: list[str]) -> None:
+async def run_deribit_service(
+    tickers: list[str],
+) -> None:  # TODO: Create class from this func with two methods
     postgres = PostgresConnection(url)
     await postgres.create_tables()
 
@@ -36,7 +38,7 @@ async def run_deribit_service(tickers: list[str]) -> None:
         tasks = []
         for ticker in tickers:
             async for postgres_session in postgres.get_session():
-                service = DeribitClientService(aiohttp_session, postgres_session)
-                tasks.append(service.exec(ticker))
+                service = DeribitService(aiohttp_session, postgres_session, ticker)
+                tasks.append(service.exec())
 
         await asyncio.gather(*tasks)
