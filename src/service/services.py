@@ -64,3 +64,13 @@ class CurrencyService:
         result = await self.postgres_session.execute(statement)
         prices = result.scalars().all()
         return [CurrencyPriceRead.model_validate(price) for price in prices]
+
+    async def get_latest_price(self, ticker: str) -> CurrencyPriceRead:
+        statement = (
+            select(self.model)
+            .where(self.model.ticker == ticker)
+            .order_by(CurrencyPrice.timestamp.desc())
+        )
+        result = await self.postgres_session.execute(statement)
+        latest_price = result.scalars().first()
+        return CurrencyPriceRead.model_validate(latest_price)

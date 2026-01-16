@@ -6,6 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.inspection import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
+from loguru import logger
 
 from models import CurrencyPriceCreate
 from service.services import DeribitAPIService, CurrencyService
@@ -18,7 +19,9 @@ pathes = ["/prices", "/prices/latest", "/prices/by-date"]
 class TestPriceEndpoint:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", pathes)
-    async def test_returns_200_ok(self, client: AsyncClient, path: str) -> None:
+    async def test_returns_200_ok(
+        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+    ) -> None:
         response = await client.get(path, params={"ticker": "btc_usd"})
         assert response.status_code == status.HTTP_200_OK
 
@@ -27,10 +30,27 @@ class TestPriceEndpoint:
     async def test_get_all_prices(
         self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
     ) -> None:
+        content = await self._get_response_content(client, path)
+        for price in prices[:3]:
+            self._check_entry_in_response_content(price, content)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", [pathes[1]])
+    async def test_get_latest_price(
+        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+    ) -> None:
+        content = await self._get_response_content(client, path)
+        self._check_entry_in_response_content(prices[2], content)
+
+    async def _get_response_content(self, client: AsyncClient, path: str) -> str:
         response = await client.get(path, params={"ticker": "btc_usd"})
-        content = response.content.decode()
+        return response.content.decode()
+
+    def _check_entry_in_response_content(
+        self, entry: CurrencyPrice, content: str
+    ) -> None:
         for column in inspect(CurrencyPrice).columns:
-            value = getattr(prices[0], column.key)
+            value = getattr(entry, column.key)
             assert column.key in content
             assert str(value) in content
 

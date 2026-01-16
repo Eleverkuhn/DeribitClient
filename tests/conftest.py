@@ -80,7 +80,11 @@ async def client():
 async def prices(postgres_session) -> list[CurrencyPrice]:
     data = [
         {"ticker": "btc_usd", "price": Decimal("10000.00"), "timestamp": 1768544123},
+        {"ticker": "btc_usd", "price": Decimal("10250.50"), "timestamp": 1768545123},
+        {"ticker": "btc_usd", "price": Decimal("10100.75"), "timestamp": 1768546123},
         {"ticker": "eth_usd", "price": Decimal("100.00"), "timestamp": 1768457723},
+        {"ticker": "eth_usd", "price": Decimal("105.50"), "timestamp": 1768458723},
+        {"ticker": "eth_usd", "price": Decimal("102.25"), "timestamp": 1768459723},
     ]
 
     prices = []
