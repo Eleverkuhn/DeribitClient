@@ -1,6 +1,7 @@
+from datetime import datetime
+
 import pytest
 from aiohttp import ClientSession
-
 from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
@@ -17,12 +18,16 @@ pathes = ["/prices", "/prices/latest", "/prices/by-date"]
 
 
 class TestPriceEndpoint:
+    params = {"ticker": "btc_usd"}
+
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", pathes)
     async def test_returns_200_ok(
         self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
     ) -> None:
-        response = await client.get(path, params={"ticker": "btc_usd"})
+        if path == "/prices/by-date":
+            self._update_params(prices[0])
+        response = await client.get(path, params=self.params)
         assert response.status_code == status.HTTP_200_OK
 
     @pytest.mark.asyncio
@@ -42,8 +47,21 @@ class TestPriceEndpoint:
         content = await self._get_response_content(client, path)
         self._check_entry_in_response_content(prices[2], content)
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", [pathes[2]])
+    async def test_get_price_by_date(
+        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+    ) -> None:
+        price = prices[0]
+        self._update_params(price)
+        content = await self._get_response_content(client, path)
+        self._check_entry_in_response_content(price, content)
+
+    def _update_params(self, price: CurrencyPrice) -> None:
+        self.params["date"] = datetime.fromtimestamp(price.timestamp)
+
     async def _get_response_content(self, client: AsyncClient, path: str) -> str:
-        response = await client.get(path, params={"ticker": "btc_usd"})
+        response = await client.get(path, params=self.params)
         return response.content.decode()
 
     def _check_entry_in_response_content(

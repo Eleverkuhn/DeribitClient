@@ -28,10 +28,20 @@ class PriceEndpoint:
     )
     async def get_latest_price(
         self, ticker: str, service: CurrencyService = Depends(get_currency_service)
-    ) -> None:
+    ) -> CurrencyPriceRead:
         latest_price = await service.get_latest_price(ticker)
         return latest_price
 
-    @router.get("/prices/by-date", status_code=status.HTTP_200_OK)
-    def get_price_by_date(self, ticker: str) -> None:
-        pass
+    @router.get(
+        "/prices/by-date",
+        status_code=status.HTTP_200_OK,
+        response_model=CurrencyPriceRead,
+    )
+    async def get_price_by_date(
+        self,
+        ticker: str,
+        date: str,
+        service: CurrencyService = Depends(get_currency_service),
+    ) -> CurrencyPriceRead:
+        price_by_date = await service.get_price_by_date(ticker, date)
+        return price_by_date

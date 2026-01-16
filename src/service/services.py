@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from aiohttp import ClientSession
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -74,3 +76,14 @@ class CurrencyService:
         result = await self.postgres_session.execute(statement)
         latest_price = result.scalars().first()
         return CurrencyPriceRead.model_validate(latest_price)
+
+    async def get_price_by_date(self, ticker: str, date: str) -> CurrencyPriceRead:
+        date_to_timestamp = datetime.fromisoformat(date).timestamp()
+        statement = (
+            select(self.model)
+            .where(self.model.ticker == ticker)
+            .where(self.model.timestamp == date_to_timestamp)
+        )
+        result = await self.postgres_session.execute(statement)
+        price_by_date = result.scalars().first()
+        return CurrencyPriceRead.model_validate(price_by_date)
