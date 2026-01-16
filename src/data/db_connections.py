@@ -15,13 +15,7 @@ url = (
 
 
 class PostgresConnection:
-    url = (
-        f"postgresql+asyncpg://{env.postgres_user}:"
-        f"{env.postgres_password}"
-        f"@{env.postgres_host}:{env.postgres_port}/{env.postgres_db}"
-    )
-
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str = url) -> None:
         self.engine = create_async_engine(url, echo=True)
         self.session_maker = async_sessionmaker(self.engine, expire_on_commit=False)
 

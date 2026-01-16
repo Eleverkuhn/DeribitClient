@@ -1,11 +1,11 @@
 from fastapi import Depends
 
 from service.services import CurrencyService
-from data.db_connections import PostgresConnection, url
+from data.db_connections import PostgresConnection
 
 
 async def get_postgres_session():
-    postgres = PostgresConnection(url)
+    postgres = PostgresConnection()
     async for postgres_session in postgres.get_session():
         yield postgres_session
 
