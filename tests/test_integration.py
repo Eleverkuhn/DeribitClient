@@ -22,10 +22,18 @@ class TestTickerPriceEndpoint:
     async def test_returns_200_ok(
         self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
-        if path == "/ticker_prices/by-date":
-            self._update_params(prices[0])
+        self._process_by_date_endpoint(path, self._convert_from_timestamp(prices[0]))
         response = await client.get(path, params=self.params)
         assert response.status_code == status.HTTP_200_OK
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", pathes)
+    async def test_returns_404_if_no_ticker_prices(
+        self, client: AsyncClient, path: str
+    ) -> None:
+        self._process_by_date_endpoint(path, datetime.now())
+        response = await client.get(path, params=self.params)
+        assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[0]])
@@ -50,12 +58,19 @@ class TestTickerPriceEndpoint:
         self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
         price = prices[0]
-        self._update_params(price)
+        self._add_date_param(self._convert_from_timestamp(price))
         content = await self._get_response_content(client, path)
         self._check_entry_in_response_content(price, content)
 
-    def _update_params(self, price: TickerPrice) -> None:
-        self.params["date"] = datetime.fromtimestamp(price.timestamp)
+    def _convert_from_timestamp(self, ticker_price: TickerPrice) -> datetime:
+        return datetime.fromtimestamp(ticker_price.timestamp)
+
+    def _process_by_date_endpoint(self, path: str, date: datetime) -> None:
+        if path == "/ticker_prices/by-date":
+            self._add_date_param(date)
+
+    def _add_date_param(self, date: datetime) -> None:
+        self.params["date"] = date
 
     async def _get_response_content(self, client: AsyncClient, path: str) -> str:
         response = await client.get(path, params=self.params)
