@@ -5,7 +5,6 @@ from aiohttp import ClientSession
 from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy.inspection import inspect
-from loguru import logger
 
 from service.deribit_service import DeribitService
 from data.sql_models import TickerPrice
@@ -17,50 +16,53 @@ pathes = ["/ticker_prices", "/ticker_prices/latest", "/ticker_prices/by-date"]
 class TestTickerPriceEndpoint:
     params = {"ticker": "btc_usd"}
 
+    @pytest.fixture(autouse=True)
+    def setup(self, client: AsyncClient) -> None:
+        self.client = client
+
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", pathes)
     async def test_returns_200_ok(
-        self, client: AsyncClient, path: str, prices: list[TickerPrice]
+        self, path: str, ticker_prices: list[TickerPrice]
     ) -> None:
-        self._process_by_date_endpoint(path, self._convert_from_timestamp(prices[0]))
-        response = await client.get(path, params=self.params)
+        self._process_by_date_endpoint(
+            path, self._convert_from_timestamp(ticker_prices[0])
+        )
+        response = await self.client.get(path, params=self.params)
         assert response.status_code == status.HTTP_200_OK
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", pathes)
-    async def test_returns_404_if_no_ticker_prices(
-        self, client: AsyncClient, path: str
-    ) -> None:
+    async def test_returns_404_if_no_ticker_prices(self, path: str) -> None:
         self._process_by_date_endpoint(path, datetime.now())
-        response = await client.get(path, params=self.params)
+        response = await self.client.get(path, params=self.params)
         assert response.status_code == status.HTTP_404_NOT_FOUND
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[0]])
     async def test_get_all_prices(
-        self, client: AsyncClient, path: str, prices: list[TickerPrice]
+        self, path: str, ticker_prices: list[TickerPrice]
     ) -> None:
-        content = await self._get_response_content(client, path)
-        for price in prices[:3]:
-            self._check_entry_in_response_content(price, content)
+        content = await self._get_response_content(path)
+        for price in ticker_prices[:3]:
+            self._check_ticker_price_in_content(price, content)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[1]])
-    async def test_get_latest_price(
-        self, client: AsyncClient, path: str, prices: list[TickerPrice]
-    ) -> None:
-        content = await self._get_response_content(client, path)
-        self._check_entry_in_response_content(prices[2], content)
+    @pytest.mark.parametrize("ticker_price", [2], indirect=True)
+    async def test_get_latest_price(self, path: str, ticker_price: TickerPrice) -> None:
+        content = await self._get_response_content(path)
+        self._check_ticker_price_in_content(ticker_price, content)
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[2]])
+    @pytest.mark.parametrize("ticker_price", [0], indirect=True)
     async def test_get_price_by_date(
-        self, client: AsyncClient, path: str, prices: list[TickerPrice]
+        self, path: str, ticker_price: TickerPrice
     ) -> None:
-        price = prices[0]
-        self._add_date_param(self._convert_from_timestamp(price))
-        content = await self._get_response_content(client, path)
-        self._check_entry_in_response_content(price, content)
+        self._add_date_param(self._convert_from_timestamp(ticker_price))
+        content = await self._get_response_content(path)
+        self._check_ticker_price_in_content(ticker_price, content)
 
     def _convert_from_timestamp(self, ticker_price: TickerPrice) -> datetime:
         return datetime.fromtimestamp(ticker_price.timestamp)
@@ -72,15 +74,15 @@ class TestTickerPriceEndpoint:
     def _add_date_param(self, date: datetime) -> None:
         self.params["date"] = date
 
-    async def _get_response_content(self, client: AsyncClient, path: str) -> str:
-        response = await client.get(path, params=self.params)
+    async def _get_response_content(self, path: str) -> str:
+        response = await self.client.get(path, params=self.params)
         return response.content.decode()
 
-    def _check_entry_in_response_content(
-        self, entry: TickerPrice, content: str
+    def _check_ticker_price_in_content(
+        self, ticker_price: TickerPrice, content: str
     ) -> None:
         for column in inspect(TickerPrice).columns:
-            value = getattr(entry, column.key)
+            value = getattr(ticker_price, column.key)
             assert column.key in content
             assert str(value) in content
 

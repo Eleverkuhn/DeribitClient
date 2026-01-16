@@ -15,7 +15,6 @@ from data.repositories import TickerPriceRepository
 from data.sql_models import TickerPrice
 from data.db_connections import PostgresConnection
 
-
 env = load_env()
 
 
@@ -72,8 +71,8 @@ async def client():
 
 
 @pytest_asyncio.fixture
-async def prices(postgres_session) -> list[TickerPrice]:
-    data = [
+async def ticker_prices(postgres_session) -> list[TickerPrice]:
+    ticker_prices_data = [
         {"ticker": "btc_usd", "price": Decimal("10000.00"), "timestamp": 1768544123},
         {"ticker": "btc_usd", "price": Decimal("10250.50"), "timestamp": 1768545123},
         {"ticker": "btc_usd", "price": Decimal("10100.75"), "timestamp": 1768546123},
@@ -82,8 +81,16 @@ async def prices(postgres_session) -> list[TickerPrice]:
         {"ticker": "eth_usd", "price": Decimal("102.25"), "timestamp": 1768459723},
     ]
 
-    prices = [
-        await TickerPriceRepository(postgres_session).create(ticker) for ticker in data
+    ticker_prices = [
+        await TickerPriceRepository(postgres_session).create(ticker_price)
+        for ticker_price in ticker_prices_data
     ]
 
-    return prices
+    return ticker_prices
+
+
+@pytest_asyncio.fixture
+async def ticker_price(
+    ticker_prices: list[TickerPrice], request: pytest.FixtureRequest
+) -> TickerPrice:
+    return ticker_prices[request.param]
