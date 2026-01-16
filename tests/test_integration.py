@@ -7,7 +7,7 @@ from httpx import AsyncClient
 from sqlalchemy.inspection import inspect
 from loguru import logger
 
-from service.services import DeribitService
+from service.deribit_service import DeribitService
 from data.sql_models import TickerPrice
 
 tickers = ["btc_usd", "eth_usd"]

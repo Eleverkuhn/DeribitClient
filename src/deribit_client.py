@@ -4,7 +4,7 @@ from aiohttp import ClientSession
 from celery import Celery
 
 from config import load_env
-from service.services import DeribitService
+from service.deribit_service import DeribitService
 from data.db_connections import PostgresConnection
 
 env = load_env()
