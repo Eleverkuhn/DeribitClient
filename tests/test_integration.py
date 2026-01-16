@@ -4,6 +4,7 @@ from aiohttp import ClientSession
 from fastapi import status
 from httpx import AsyncClient
 from sqlalchemy import select
+from sqlalchemy.inspection import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import CurrencyPriceCreate
@@ -18,8 +19,20 @@ class TestPriceEndpoint:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", pathes)
     async def test_returns_200_ok(self, client: AsyncClient, path: str) -> None:
-        response = await client.get(path)
+        response = await client.get(path, params={"ticker": "btc_usd"})
         assert response.status_code == status.HTTP_200_OK
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("path", [pathes[0]])
+    async def test_get_all_prices(
+        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+    ) -> None:
+        response = await client.get(path, params={"ticker": "btc_usd"})
+        content = response.content.decode()
+        for column in inspect(CurrencyPrice).columns:
+            value = getattr(prices[0], column.key)
+            assert column.key in content
+            assert str(value) in content
 
 
 class TestDeribitAPIService:

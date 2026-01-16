@@ -1,11 +1,12 @@
 from aiohttp import ClientSession
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import CurrencyPriceCreate
+from models import CurrencyPriceCreate, CurrencyPriceRead
 from data.sql_models import CurrencyPrice
 
 
-class DeribitClientService:
+class DeribitClientService:  # TODO: Merge this with 'DeribitAPIService'
     def __init__(
         self, aiohttp_session: ClientSession, postgres_session: AsyncSession
     ) -> None:
@@ -43,8 +44,13 @@ class DeribitAPIService:
 
 
 class CurrencyService:
+    model = CurrencyPrice
+
     def __init__(self, postgres_session) -> None:
         self.postgres_session = postgres_session
+
+    def __call__(self) -> "CurrencyService":
+        return self
 
     async def save_currency_price(
         self, currency_price_data: CurrencyPriceCreate
@@ -52,3 +58,9 @@ class CurrencyService:
         currency_price = CurrencyPrice(**currency_price_data.model_dump())
         self.postgres_session.add(currency_price)
         await self.postgres_session.commit()
+
+    async def get_all_prices(self, ticker: str) -> list[CurrencyPriceRead]:
+        statement = select(self.model).where(self.model.ticker == ticker)
+        result = await self.postgres_session.execute(statement)
+        prices = result.scalars().all()
+        return [CurrencyPriceRead.model_validate(price) for price in prices]

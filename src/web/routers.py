@@ -1,7 +1,9 @@
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends, status
 from fastapi_utils.cbv import cbv
 
 from models import CurrencyPriceRead
+from dependencies import get_currency_service
+from service.services import CurrencyService
 
 router = APIRouter()
 
@@ -11,15 +13,18 @@ class PriceEndpoint:
     @router.get(
         "/prices",
         status_code=status.HTTP_200_OK,
-        # response_model=list[CurrencyPriceRead],
+        response_model=list[CurrencyPriceRead],
     )
-    def get_all_prices(self) -> None:
-        pass
+    async def get_all_prices(
+        self, ticker: str, service: CurrencyService = Depends(get_currency_service)
+    ) -> list[CurrencyPriceRead]:
+        prices = await service.get_all_prices(ticker)
+        return prices
 
     @router.get("/prices/latest", status_code=status.HTTP_200_OK)
-    def get_latest_price(self) -> None:
+    def get_latest_price(self, ticker: str) -> None:
         pass
 
     @router.get("/prices/by-date", status_code=status.HTTP_200_OK)
-    def get_price_by_date(self) -> None:
+    def get_price_by_date(self, ticker: str) -> None:
         pass

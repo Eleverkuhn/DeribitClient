@@ -11,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from main import app
 from config import LoggerConfig, load_env
 from models import CurrencyPriceCreate
+from dependencies import get_postgres_session
+from data.sql_models import CurrencyPrice
 from data.db_connections import PostgresConnection
 
 
@@ -46,6 +48,16 @@ async def postgres_session(postgres) -> AsyncGenerator[AsyncSession]:
         yield postgres_session
 
 
+@pytest.fixture(autouse=True)
+def override_postgres_session(postgres_session):
+    async def override():
+        yield postgres_session
+
+    app.dependency_overrides[get_postgres_session] = override
+    yield
+    app.dependency_overrides.clear()
+
+
 @pytest_asyncio.fixture
 async def aiohttp_session():
     async with ClientSession() as session:
@@ -62,3 +74,22 @@ async def client():
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         yield client
+
+
+@pytest_asyncio.fixture
+async def prices(postgres_session) -> list[CurrencyPrice]:
+    data = [
+        {"ticker": "btc_usd", "price": Decimal("10000.00"), "timestamp": 1768544123},
+        {"ticker": "eth_usd", "price": Decimal("100.00"), "timestamp": 1768457723},
+    ]
+
+    prices = []
+
+    for price in data:
+        currency_price = CurrencyPrice(**price)
+        postgres_session.add(currency_price)
+        await postgres_session.commit()
+        await postgres_session.refresh(currency_price)
+        prices.append(currency_price)
+
+    return prices
