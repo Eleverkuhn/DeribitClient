@@ -10,8 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from main import app
 from config import LoggerConfig, load_env
-from models import TickerPriceCreate
 from dependencies import get_postgres_session
+from data.repositories import TickerPriceRepository
 from data.sql_models import TickerPrice
 from data.db_connections import PostgresConnection
 
@@ -64,11 +64,6 @@ async def aiohttp_session():
         yield session
 
 
-@pytest.fixture
-def currency_price_data() -> TickerPriceCreate:
-    return TickerPriceCreate(ticker="btc_usd", price=Decimal("100.00"))
-
-
 @pytest_asyncio.fixture
 async def client():
     transport = ASGITransport(app=app)
@@ -87,13 +82,8 @@ async def prices(postgres_session) -> list[TickerPrice]:
         {"ticker": "eth_usd", "price": Decimal("102.25"), "timestamp": 1768459723},
     ]
 
-    prices = []
-
-    for price in data:
-        currency_price = TickerPrice(**price)
-        postgres_session.add(currency_price)
-        await postgres_session.commit()
-        await postgres_session.refresh(currency_price)
-        prices.append(currency_price)
+    prices = [
+        await TickerPriceRepository(postgres_session).create(ticker) for ticker in data
+    ]
 
     return prices
