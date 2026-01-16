@@ -9,7 +9,7 @@ from sqlalchemy.inspection import inspect
 from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
-from models import CurrencyPriceCreate
+from models import TickerPriceCreate
 from service.services import DeribitAPIService, CurrencyService
 from data.sql_models import TickerPrice
 
@@ -89,7 +89,7 @@ class TestDeribitAPIService:
 class TestCurrencyService:
     @pytest.mark.asyncio
     async def test_saves_currency_price(
-        self, postgres_session: AsyncSession, currency_price_data: CurrencyPriceCreate
+        self, postgres_session: AsyncSession, currency_price_data: TickerPriceCreate
     ) -> None:
         entry = await self._get_first(postgres_session)
         assert not entry.scalar_one_or_none()

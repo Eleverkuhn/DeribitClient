@@ -4,7 +4,7 @@ from aiohttp import ClientSession
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models import CurrencyPriceCreate, CurrencyPriceRead
+from models import TickerPriceCreate, TickerPriceRead
 from data.sql_models import TickerPrice
 
 
@@ -35,11 +35,11 @@ class DeribitAPIService:
     def ticker_url(self) -> str:
         return "".join([self.url, self.ticker])
 
-    async def get_index_price(self) -> CurrencyPriceCreate:
+    async def get_index_price(self) -> TickerPriceCreate:
         async with self.aiohttp_session.get(url=self.ticker_url) as response:
             content = await response.json()
             index_price = content["result"]["index_price"]
-            currency_price_data = CurrencyPriceCreate(
+            currency_price_data = TickerPriceCreate(
                 ticker=self.ticker, price=index_price
             )
             return currency_price_data
@@ -54,20 +54,18 @@ class CurrencyService:
     def __call__(self) -> "CurrencyService":
         return self
 
-    async def save_currency_price(
-        self, currency_price_data: CurrencyPriceCreate
-    ) -> None:
+    async def save_currency_price(self, currency_price_data: TickerPriceCreate) -> None:
         currency_price = TickerPrice(**currency_price_data.model_dump())
         self.postgres_session.add(currency_price)
         await self.postgres_session.commit()
 
-    async def get_all_prices(self, ticker: str) -> list[CurrencyPriceRead]:
+    async def get_all_prices(self, ticker: str) -> list[TickerPriceRead]:
         statement = select(self.model).where(self.model.ticker == ticker)
         result = await self.postgres_session.execute(statement)
         prices = result.scalars().all()
-        return [CurrencyPriceRead.model_validate(price) for price in prices]
+        return [TickerPriceRead.model_validate(price) for price in prices]
 
-    async def get_latest_price(self, ticker: str) -> CurrencyPriceRead:
+    async def get_latest_price(self, ticker: str) -> TickerPriceRead:
         statement = (
             select(self.model)
             .where(self.model.ticker == ticker)
@@ -75,9 +73,9 @@ class CurrencyService:
         )
         result = await self.postgres_session.execute(statement)
         latest_price = result.scalars().first()
-        return CurrencyPriceRead.model_validate(latest_price)
+        return TickerPriceRead.model_validate(latest_price)
 
-    async def get_price_by_date(self, ticker: str, date: str) -> CurrencyPriceRead:
+    async def get_price_by_date(self, ticker: str, date: str) -> TickerPriceRead:
         date_to_timestamp = datetime.fromisoformat(date).timestamp()
         statement = (
             select(self.model)
@@ -86,4 +84,4 @@ class CurrencyService:
         )
         result = await self.postgres_session.execute(statement)
         price_by_date = result.scalars().first()
-        return CurrencyPriceRead.model_validate(price_by_date)
+        return TickerPriceRead.model_validate(price_by_date)
