@@ -1,6 +1,6 @@
 from fastapi import Depends
 
-from service.services import CurrencyService
+from data.repositories import TickerPriceRepository
 from data.db_connections import PostgresConnection
 
 
@@ -10,5 +10,7 @@ async def get_postgres_session():
         yield postgres_session
 
 
-def get_currency_service(postgres_session=Depends(get_postgres_session)):
-    return CurrencyService(postgres_session)
+def get_repository(
+    postgres_session=Depends(get_postgres_session),
+) -> TickerPriceRepository:
+    return TickerPriceRepository(postgres_session)

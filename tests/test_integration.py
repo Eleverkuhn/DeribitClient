@@ -4,13 +4,10 @@ import pytest
 from aiohttp import ClientSession
 from fastapi import status
 from httpx import AsyncClient
-from sqlalchemy import select
 from sqlalchemy.inspection import inspect
-from sqlalchemy.ext.asyncio import AsyncSession
 from loguru import logger
 
-from models import TickerPriceCreate
-from service.services import DeribitService, CurrencyService
+from service.services import DeribitService
 from data.sql_models import TickerPrice
 
 tickers = ["btc_usd", "eth_usd"]
@@ -76,30 +73,11 @@ class TestPriceEndpoint:
 class TestDeribitService:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("ticker", tickers)
-    async def test_get_index_price_returns(
+    async def test_get_index_price(
         self, aiohttp_session: ClientSession, ticker: str
     ) -> None:
-        currency_price_data = await DeribitService(
+        ticker_price_data = await DeribitService(
             aiohttp_session, None, ticker
         ).get_index_price()
-        assert currency_price_data.ticker
-        assert currency_price_data.price
-
-
-class TestCurrencyService:
-    @pytest.mark.asyncio
-    async def test_saves_currency_price(
-        self, postgres_session: AsyncSession, currency_price_data: TickerPriceCreate
-    ) -> None:
-        entry = await self._get_first(postgres_session)
-        assert not entry.scalar_one_or_none()
-
-        await CurrencyService(postgres_session).save_currency_price(currency_price_data)
-
-        entry = await self._get_first(postgres_session)
-        assert entry.scalar_one_or_none()
-
-    async def _get_first(self, postgres_session: AsyncSession) -> TickerPrice | None:
-        stmt = select(TickerPrice).where(TickerPrice.id == 1)
-        result = await postgres_session.execute(stmt)
-        return result
+        assert ticker_price_data.get("ticker")
+        assert ticker_price_data.get("price")

@@ -1,9 +1,11 @@
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, status
 from fastapi_utils.cbv import cbv
 
 from models import TickerPriceRead
-from dependencies import get_currency_service
-from service.services import CurrencyService
+from dependencies import get_repository
+from data.repositories import TickerPriceRepository
 
 router = APIRouter()
 
@@ -16,10 +18,10 @@ class PriceEndpoint:
         response_model=list[TickerPriceRead],
     )
     async def get_all_prices(
-        self, ticker: str, service: CurrencyService = Depends(get_currency_service)
+        self, ticker: str, repository: TickerPriceRepository = Depends(get_repository)
     ) -> list[TickerPriceRead]:
-        prices = await service.get_all_prices(ticker)
-        return prices
+        all_prices = await repository.get_all(ticker)
+        return all_prices
 
     @router.get(
         "/prices/latest",
@@ -27,9 +29,9 @@ class PriceEndpoint:
         response_model=TickerPriceRead,
     )
     async def get_latest_price(
-        self, ticker: str, service: CurrencyService = Depends(get_currency_service)
+        self, ticker: str, repository: TickerPriceRepository = Depends(get_repository)
     ) -> TickerPriceRead:
-        latest_price = await service.get_latest_price(ticker)
+        latest_price = await repository.get_latest(ticker)
         return latest_price
 
     @router.get(
@@ -41,7 +43,8 @@ class PriceEndpoint:
         self,
         ticker: str,
         date: str,
-        service: CurrencyService = Depends(get_currency_service),
+        repository: TickerPriceRepository = Depends(get_repository),
     ) -> TickerPriceRead:
-        price_by_date = await service.get_price_by_date(ticker, date)
+        date_to_timestamp = datetime.fromisoformat(date).timestamp()
+        price_by_date = await repository.get_by_date(ticker, date_to_timestamp)
         return price_by_date
