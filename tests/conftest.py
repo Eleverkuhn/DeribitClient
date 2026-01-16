@@ -12,7 +12,7 @@ from main import app
 from config import LoggerConfig, load_env
 from models import CurrencyPriceCreate
 from dependencies import get_postgres_session
-from data.sql_models import CurrencyPrice
+from data.sql_models import TickerPrice
 from data.db_connections import PostgresConnection
 
 
@@ -77,7 +77,7 @@ async def client():
 
 
 @pytest_asyncio.fixture
-async def prices(postgres_session) -> list[CurrencyPrice]:
+async def prices(postgres_session) -> list[TickerPrice]:
     data = [
         {"ticker": "btc_usd", "price": Decimal("10000.00"), "timestamp": 1768544123},
         {"ticker": "btc_usd", "price": Decimal("10250.50"), "timestamp": 1768545123},
@@ -90,7 +90,7 @@ async def prices(postgres_session) -> list[CurrencyPrice]:
     prices = []
 
     for price in data:
-        currency_price = CurrencyPrice(**price)
+        currency_price = TickerPrice(**price)
         postgres_session.add(currency_price)
         await postgres_session.commit()
         await postgres_session.refresh(currency_price)

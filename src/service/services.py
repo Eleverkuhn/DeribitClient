@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import CurrencyPriceCreate, CurrencyPriceRead
-from data.sql_models import CurrencyPrice
+from data.sql_models import TickerPrice
 
 
 class DeribitClientService:  # TODO: Merge this with 'DeribitAPIService'
@@ -46,7 +46,7 @@ class DeribitAPIService:
 
 
 class CurrencyService:
-    model = CurrencyPrice
+    model = TickerPrice
 
     def __init__(self, postgres_session) -> None:
         self.postgres_session = postgres_session
@@ -57,7 +57,7 @@ class CurrencyService:
     async def save_currency_price(
         self, currency_price_data: CurrencyPriceCreate
     ) -> None:
-        currency_price = CurrencyPrice(**currency_price_data.model_dump())
+        currency_price = TickerPrice(**currency_price_data.model_dump())
         self.postgres_session.add(currency_price)
         await self.postgres_session.commit()
 
@@ -71,7 +71,7 @@ class CurrencyService:
         statement = (
             select(self.model)
             .where(self.model.ticker == ticker)
-            .order_by(CurrencyPrice.timestamp.desc())
+            .order_by(TickerPrice.timestamp.desc())
         )
         result = await self.postgres_session.execute(statement)
         latest_price = result.scalars().first()

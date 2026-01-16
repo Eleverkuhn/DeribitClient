@@ -9,10 +9,10 @@ class Base(DeclarativeBase):
     pass
 
 
-class CurrencyPrice(Base):
-    __tablename__ = "currency_prices"
+class TickerPrice(Base):
+    __tablename__ = "ticker_prices"
 
-    id: Mapped[int] = mapped_column(primary_key=True)
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     ticker: Mapped[str] = mapped_column(String())
     price: Mapped[Decimal] = mapped_column(DECIMAL(12, 2))
     timestamp: Mapped[int] = mapped_column(

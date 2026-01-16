@@ -11,7 +11,7 @@ from loguru import logger
 
 from models import CurrencyPriceCreate
 from service.services import DeribitAPIService, CurrencyService
-from data.sql_models import CurrencyPrice
+from data.sql_models import TickerPrice
 
 tickers = ["btc_usd", "eth_usd"]
 pathes = ["/prices", "/prices/latest", "/prices/by-date"]
@@ -23,7 +23,7 @@ class TestPriceEndpoint:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", pathes)
     async def test_returns_200_ok(
-        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+        self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
         if path == "/prices/by-date":
             self._update_params(prices[0])
@@ -33,7 +33,7 @@ class TestPriceEndpoint:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[0]])
     async def test_get_all_prices(
-        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+        self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
         content = await self._get_response_content(client, path)
         for price in prices[:3]:
@@ -42,7 +42,7 @@ class TestPriceEndpoint:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[1]])
     async def test_get_latest_price(
-        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+        self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
         content = await self._get_response_content(client, path)
         self._check_entry_in_response_content(prices[2], content)
@@ -50,14 +50,14 @@ class TestPriceEndpoint:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("path", [pathes[2]])
     async def test_get_price_by_date(
-        self, client: AsyncClient, path: str, prices: list[CurrencyPrice]
+        self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
         price = prices[0]
         self._update_params(price)
         content = await self._get_response_content(client, path)
         self._check_entry_in_response_content(price, content)
 
-    def _update_params(self, price: CurrencyPrice) -> None:
+    def _update_params(self, price: TickerPrice) -> None:
         self.params["date"] = datetime.fromtimestamp(price.timestamp)
 
     async def _get_response_content(self, client: AsyncClient, path: str) -> str:
@@ -65,9 +65,9 @@ class TestPriceEndpoint:
         return response.content.decode()
 
     def _check_entry_in_response_content(
-        self, entry: CurrencyPrice, content: str
+        self, entry: TickerPrice, content: str
     ) -> None:
-        for column in inspect(CurrencyPrice).columns:
+        for column in inspect(TickerPrice).columns:
             value = getattr(entry, column.key)
             assert column.key in content
             assert str(value) in content
@@ -99,7 +99,7 @@ class TestCurrencyService:
         entry = await self._get_first(postgres_session)
         assert entry.scalar_one_or_none()
 
-    async def _get_first(self, postgres_session: AsyncSession) -> CurrencyPrice | None:
-        stmt = select(CurrencyPrice).where(CurrencyPrice.id == 1)
+    async def _get_first(self, postgres_session: AsyncSession) -> TickerPrice | None:
+        stmt = select(TickerPrice).where(TickerPrice.id == 1)
         result = await postgres_session.execute(stmt)
         return result
