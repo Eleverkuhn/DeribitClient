@@ -11,10 +11,10 @@ from service.services import DeribitService
 from data.sql_models import TickerPrice
 
 tickers = ["btc_usd", "eth_usd"]
-pathes = ["/prices", "/prices/latest", "/prices/by-date"]
+pathes = ["/ticker_prices", "/ticker_prices/latest", "/ticker_prices/by-date"]
 
 
-class TestPriceEndpoint:
+class TestTickerPriceEndpoint:
     params = {"ticker": "btc_usd"}
 
     @pytest.mark.asyncio
@@ -22,7 +22,7 @@ class TestPriceEndpoint:
     async def test_returns_200_ok(
         self, client: AsyncClient, path: str, prices: list[TickerPrice]
     ) -> None:
-        if path == "/prices/by-date":
+        if path == "/ticker_prices/by-date":
             self._update_params(prices[0])
         response = await client.get(path, params=self.params)
         assert response.status_code == status.HTTP_200_OK

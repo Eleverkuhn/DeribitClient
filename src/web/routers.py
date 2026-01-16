@@ -11,9 +11,9 @@ router = APIRouter()
 
 
 @cbv(router)
-class PriceEndpoint:
+class TickerPriceEndpoint:
     @router.get(
-        "/prices",
+        "/ticker_prices",
         status_code=status.HTTP_200_OK,
         response_model=list[TickerPriceRead],
     )
@@ -24,7 +24,7 @@ class PriceEndpoint:
         return all_prices
 
     @router.get(
-        "/prices/latest",
+        "/ticker_prices/latest",
         status_code=status.HTTP_200_OK,
         response_model=TickerPriceRead,
     )
@@ -35,7 +35,7 @@ class PriceEndpoint:
         return latest_price
 
     @router.get(
-        "/prices/by-date",
+        "/ticker_prices/by-date",
         status_code=status.HTTP_200_OK,
         response_model=TickerPriceRead,
     )
